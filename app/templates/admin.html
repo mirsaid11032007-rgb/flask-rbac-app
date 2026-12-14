@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Админ-панель{% endblock %}
+{% block content %}
+<h1>Админ-панель</h1>
+<p class="muted">Управление пользователями и ролями. Свою учётную запись менять нельзя.</p>
+<div id="admin-status" class="alert" hidden></div>
+
+<section class="card">
+  <h2>Пользователи ({{ users|length }})</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Email</th><th>Имя</th><th>Роль</th><th>Вход</th><th>Активен</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        {% set me = (u.id == current_user.id) %}
+        <tr data-user-id="{{ u.id }}">
+          <td>{{ u.email }}{% if me %} <span class="muted">(вы)</span>{% endif %}</td>
+          <td>{{ u.name }}</td>
+          <td>
+            <select class="input input-sm js-role"
+                    data-url="{{ url_for('admin.set_role', user_id=u.id) }}"
+                    data-current="{{ u.role }}" {% if me %}disabled{% endif %}
+                    aria-label="Роль пользователя {{ u.email }}">
+              {% for r in ROLES %}
+                <option value="{{ r }}" {% if r == u.role %}selected{% endif %}>{{ ROLE_LABELS[r] }}</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td>{% if u.google_sub %}Google{% endif %}{% if u.google_sub and u.password_hash %} + {% endif %}{% if u.password_hash %}пароль{% endif %}</td>
+          <td>
+            <input type="checkbox" class="js-active"
+                   data-url="{{ url_for('admin.set_active', user_id=u.id) }}"
+                   {% if u.is_active %}checked{% endif %} {% if me %}disabled{% endif %}
+                   aria-label="Активен: {{ u.email }}">
+          </td>
+          <td>
+            <button type="button" class="btn btn-danger btn-sm js-delete"
+                    data-url="{{ url_for('admin.delete_user', user_id=u.id) }}"
+                    data-email="{{ u.email }}" {% if me %}disabled{% endif %}>Удалить</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
